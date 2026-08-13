@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> - Student Registration (IFT 542 Lab)</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">FUT Minna &mdash; Student Registration <span class="tag">lab</span></a>
+  <nav>
+    <% if (currentUser) { %>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/courses">Courses</a>
+      <a href="/documents">Documents</a>
+      <a href="/preview">Preview</a>
+      <a href="/profile">Profile</a>
+      <% if (currentUser.role === 'admin') { %>
+        <a href="/admin/courses">Manage courses</a>
+        <a href="/admin/enrolments">Enrolments</a>
+      <% } %>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="link">Sign out</button>
+      </form>
+    <% } %>
+  </nav>
+</header>
+<main>

@@ -1,0 +1,8 @@
+node_modules/
+.env
+storage/logs/*.log
+storage/uploads/*
+!storage/uploads/.gitkeep
+!storage/logs/.gitkeep
+evidence/*.png
+npm-debug.log*

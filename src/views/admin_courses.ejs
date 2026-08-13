@@ -1,0 +1,33 @@
+<%- include('partials/header') %>
+<section class="card">
+  <h1>Manage courses</h1>
+  <% if (error) { %><p class="alert error"><%= error %></p><% } %>
+  <% if (notice) { %><p class="alert ok"><%= notice %></p><% } %>
+  <form method="post" action="/admin/courses" class="grid">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><label for="code">Code</label><input id="code" name="code" placeholder="IFT 542" required></div>
+    <div><label for="title">Title</label><input id="title" name="title" required maxlength="100"></div>
+    <div><label for="creditUnits">Units</label><input id="creditUnits" name="creditUnits" type="number" min="1" max="6" required></div>
+    <div><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="1" max="1000" required></div>
+    <div><button type="submit">Add course</button></div>
+  </form>
+  <table>
+    <thead><tr><th>Code</th><th>Title</th><th>Units</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% courses.forEach(function (c) { %>
+      <tr>
+        <td><%= c.code %></td><td><%= c.title %></td><td><%= c.credit_units %></td>
+        <td><%= c.capacity %></td><td><%= c.is_open ? 'Open' : 'Closed' %></td>
+        <td>
+          <form method="post" action="/admin/courses/toggle" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="courseId" value="<%= c.id %>">
+            <button type="submit" class="secondary"><%= c.is_open ? 'Close' : 'Open' %></button>
+          </form>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</section>
+<%- include('partials/footer') %>

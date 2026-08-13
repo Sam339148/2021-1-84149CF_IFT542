@@ -1,0 +1,111 @@
+=============================================================================
+REFERENCE EXCERPT — NOT PART OF THE RUNNING APPLICATION
+=============================================================================
+This file is stored with a .txt extension and is not imported anywhere. It
+records the unsafe pattern that Task 2 asks students to locate and correct,
+so the report can show a genuine "before" alongside the "after". Nothing here
+is executed, and the running application contains no equivalent code path.
+=============================================================================
+
+--- BEFORE (unsafe pattern, typical of a prototype login handler) -----------
+
+  // src/routes/auth.js  (as it would have been written unsafely)
+  router.post('/login', async (req, res) => {
+    const email    = req.body.email;
+    const password = req.body.password;
+
+    // (1) user input is concatenated directly into SQL text
+    const sql = "SELECT * FROM users WHERE email = '" + email +
+                "' AND password = '" + password + "'";
+    const { rows } = await client.query(sql);   // simple protocol: text only
+
+    if (rows.length > 0) {
+      req.session.user = rows[0];          // (2) session ID is never regenerated
+      return res.redirect('/dashboard');
+    }
+    // (3) the error message states which factor failed
+    return res.send('No account found for ' + email);
+  });
+
+Why this is unsafe
+------------------
+(1) The database receives ONE string in which data and code are mixed. The
+    parser cannot tell which characters came from the developer and which came
+    from the request, so any SQL metacharacter in `email` or `password`
+    becomes part of the statement's syntax. A value ending the quoted literal
+    early and appending a condition that is always true changes the WHERE
+    clause from an identity test into a tautology, and the first row of the
+    table is returned as an authenticated user. The same defect permits the
+    statement to be extended with UNION to read other tables.
+(2) The pre-login session identifier is carried into the authenticated
+    session, so an identifier planted before login remains valid after it
+    (session fixation).
+(3) The response distinguishes "no such account" from "wrong password",
+    turning the form into a user-enumeration oracle.
+(4) The password is compared inside SQL, which means it is stored in a
+    directly comparable form — plaintext or an unsalted digest.
+
+Affected data flow
+------------------
+DF1 (student credentials) -> DF3 (login request) -> DF4 (database lookup).
+The trust boundary crossed is A (untrusted network into the application host);
+the failure is that the value is still treated as trusted at boundary B.
+
+--- AFTER (the code actually shipped in this project) -----------------------
+
+  src/repositories/userRepository.js
+  ----------------------------------
+  export function findByEmail(email) {
+    return queryOne(
+      `SELECT id, email, password_hash, role, full_name, matric_no, phone, bio,
+              mfa_enabled, totp_secret, is_active, created_at
+         FROM users
+        WHERE email = $1
+        LIMIT 1`,
+      [email],
+    );
+  }
+
+  src/routes/auth.js  (lines ~40-80)
+  ----------------------------------
+  const emailCheck = validateEmail(req.body.email);          // type/length/format
+  if (!emailCheck.ok) { ...generic error, log validation.rejected... }
+
+  const lock = await checkLock(email, ip);                   // throttle + lockout
+  if (lock.locked) { ...429 with Retry-After... }
+
+  const user = await findByEmail(email);                     // bound parameter
+  const ok = user && user.is_active
+    ? await verifyPassword(user.password_hash, password)     // Argon2id verify
+    : await verifyPassword(DUMMY_HASH, password);            // equalise timing
+
+  if (!user || !user.is_active || !ok) {
+    await recordFailure(email, ip);
+    return res.status(401).render('login', { error: GENERIC_LOGIN_ERROR });
+  }
+
+  await regenerate(req, { user: { id, email, role, fullName } });  // new session ID
+
+  src/db.js
+  ---------
+  // Values travel separately from the SQL text, so the pg driver uses
+  // PostgreSQL's extended query protocol (Parse -> Bind -> Execute).
+  export async function query(sql, params = []) {
+    const result = await getPool().query(sql, params);
+    return result.rows;
+  }
+
+What changed, control by control
+--------------------------------
+  Concatenated SQL          -> bound parameter ($1, $2, ...) in every
+                               repository method
+  Password compared in SQL  -> account fetched by identifier, password verified
+                               in application code by the hashing library
+  Plaintext/unsalted column -> Argon2id encoded string (algorithm + parameters
+                               + per-user random salt + digest)
+  Specific error text       -> one generic message for every failure mode
+  Session carried over      -> session identifier regenerated on login
+  Unlimited attempts        -> sliding-window counting and temporary lockout
+  Stacked queries possible  -> a parameterised call carries exactly one
+                               command; PostgreSQL rejects a second one
+  Superuser DB connection   -> least-privilege LOGIN role, DML only

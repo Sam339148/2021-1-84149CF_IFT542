@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<section class="card narrow">
+  <h1>Two-factor verification</h1>
+  <p>This account is privileged, so a one-time code is required.</p>
+  <% if (error) { %><p class="alert error"><%= error %></p><% } %>
+  <form method="post" action="/login/mfa">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="code">6-digit code</label>
+    <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+    <button type="submit">Verify</button>
+  </form>
+  <p class="hint">In the lab, run <code>npm run totp</code> to print the current code.</p>
+</section>
+<%- include('partials/footer') %>

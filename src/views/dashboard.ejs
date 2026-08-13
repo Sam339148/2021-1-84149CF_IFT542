@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<section class="card">
+  <h1>Welcome, <%= profile.full_name %></h1>
+  <p class="muted">Matriculation number: <%= profile.matric_no %> &middot; Role: <%= profile.role %></p>
+
+  <h2>Profile bio</h2>
+  <!-- XSS control: user-supplied bio is rendered with EJS `<%%= %>` escaping.
+       Raw output `<%%- %>` is never used on user data anywhere in this project. -->
+  <blockquote class="bio"><%= profile.bio || 'No bio set yet.' %></blockquote>
+
+  <h2>My registered courses</h2>
+  <% if (!enrolments.length) { %>
+    <p class="muted">No course registrations yet.</p>
+  <% } else { %>
+    <table>
+      <thead><tr><th>Code</th><th>Title</th><th>Units</th><th>Status</th></tr></thead>
+      <tbody>
+      <% enrolments.forEach(function (row) { %>
+        <tr>
+          <td><%= row.code %></td><td><%= row.title %></td>
+          <td><%= row.credit_units %></td><td><%= row.status %></td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+
+  <h2>My documents</h2>
+  <p class="muted"><%= documents.length %> file(s) stored.</p>
+</section>
+<%- include('partials/footer') %>

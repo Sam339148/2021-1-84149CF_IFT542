@@ -1,0 +1,27 @@
+<%- include('partials/header') %>
+<section class="card">
+  <h1>Documents</h1>
+  <% if (error) { %><p class="alert error"><%= error %></p><% } %>
+  <% if (notice) { %><p class="alert ok"><%= notice %></p><% } %>
+  <form method="post" action="/documents" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="document">Upload a PDF, PNG or JPEG (max 2 MB)</label>
+    <input id="document" name="document" type="file" accept=".pdf,.png,.jpg,.jpeg" required>
+    <button type="submit">Upload</button>
+  </form>
+  <table>
+    <thead><tr><th>File</th><th>Type</th><th>Size</th><th>Uploaded</th><th></th></tr></thead>
+    <tbody>
+    <% documents.forEach(function (d) { %>
+      <tr>
+        <td><%= d.original_name %></td>
+        <td><%= d.mime_type %></td>
+        <td><%= Math.round(d.size_bytes / 1024) %> KB</td>
+        <td><%= new Date(d.created_at).toISOString().slice(0, 16).replace('T', ' ') %></td>
+        <td><a href="/documents/<%= d.id %>/download">Download</a></td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</section>
+<%- include('partials/footer') %>

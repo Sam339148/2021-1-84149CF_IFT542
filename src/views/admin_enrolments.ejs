@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<section class="card">
+  <h1>Enrolments</h1>
+  <table>
+    <thead><tr><th>Matric no.</th><th>Student</th><th>Course</th><th>Title</th><th>Status</th><th>When</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td><%= r.matric_no %></td><td><%= r.full_name %></td><td><%= r.code %></td>
+        <td><%= r.title %></td><td><%= r.status %></td>
+        <td><%= new Date(r.created_at).toISOString().slice(0, 16).replace('T', ' ') %></td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</section>
+<%- include('partials/footer') %>

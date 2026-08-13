@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<section class="card">
+  <h1>My profile</h1>
+  <% if (error) { %><p class="alert error"><%= error %></p><% } %>
+  <% if (notice) { %><p class="alert ok"><%= notice %></p><% } %>
+  <!-- CSRF control: the synchroniser token below is verified in src/security/csrf.js -->
+  <form method="post" action="/profile">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="fullName">Full name</label>
+    <input id="fullName" name="fullName" value="<%= profile.full_name %>" maxlength="100" required>
+    <label for="phone">Phone</label>
+    <input id="phone" name="phone" value="<%= profile.phone || '' %>" maxlength="20">
+    <label for="bio">Bio (displayed on your dashboard)</label>
+    <textarea id="bio" name="bio" rows="4" maxlength="500"><%= profile.bio || '' %></textarea>
+    <button type="submit">Save changes</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

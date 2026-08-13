@@ -1,0 +1,39 @@
+<%- include('partials/header') %>
+<section class="card">
+  <h1>Course registration</h1>
+  <form method="get" action="/courses" class="inline-form">
+    <label for="q" class="sr-only">Search</label>
+    <input id="q" name="q" value="<%= term %>" placeholder="Search by code or title" maxlength="60">
+    <button type="submit">Search</button>
+  </form>
+  <table>
+    <thead><tr><th>Code</th><th>Title</th><th>Units</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% courses.forEach(function (c) { %>
+      <tr>
+        <td><%= c.code %></td>
+        <td><%= c.title %></td>
+        <td><%= c.credit_units %></td>
+        <td><%= c.capacity %></td>
+        <td><%= c.is_open ? 'Open' : 'Closed' %></td>
+        <td>
+          <% if (enrolledIds.has(c.id)) { %>
+            <form method="post" action="/courses/withdraw" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="courseId" value="<%= c.id %>">
+              <button type="submit" class="secondary">Withdraw</button>
+            </form>
+          <% } else if (c.is_open) { %>
+            <form method="post" action="/courses/register" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="courseId" value="<%= c.id %>">
+              <button type="submit">Register</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</section>
+<%- include('partials/footer') %>
